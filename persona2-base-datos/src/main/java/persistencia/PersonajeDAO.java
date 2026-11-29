@@ -13,7 +13,7 @@ import java.util.List;
 /** Acceso a personajes; la lógica del juego no necesita escribir SQL. */
 public class PersonajeDAO {
     private static final String SELECT_PERSONAJES = """
-            SELECT p.id_personaje, p.nombre, p.color_ojos, p.tipo_cabello,
+            SELECT p.id_personaje, p.nombre, p.genero, p.color_ojos, p.tipo_cabello,
                    p.color_cabello, p.color_piel, p.usa_lentes, p.tiene_sonrisa,
                    p.tiene_barba, p.ruta_imagen,
                    COALESCE((SELECT group_concat(nombre, ', ')
@@ -66,9 +66,9 @@ public class PersonajeDAO {
     public int insertar(Personaje personaje) throws SQLException {
         String sql = """
                 INSERT INTO personajes
-                (nombre, color_ojos, tipo_cabello, color_cabello, color_piel,
+                (nombre, genero, color_ojos, tipo_cabello, color_cabello, color_piel,
                  usa_lentes, tiene_sonrisa, tiene_barba, ruta_imagen)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (Connection c = ConexionSQLite.abrir()) {
             c.setAutoCommit(false);
@@ -94,7 +94,7 @@ public class PersonajeDAO {
 
     public boolean actualizar(Personaje personaje) throws SQLException {
         String sql = """
-                UPDATE personajes SET nombre=?, color_ojos=?, tipo_cabello=?, color_cabello=?,
+                UPDATE personajes SET nombre=?, genero=?, color_ojos=?, tipo_cabello=?, color_cabello=?,
                 color_piel=?, usa_lentes=?, tiene_sonrisa=?, tiene_barba=?, ruta_imagen=?
                 WHERE id_personaje=?
                 """;
@@ -104,7 +104,7 @@ public class PersonajeDAO {
                 int filas;
                 try (PreparedStatement ps = c.prepareStatement(sql)) {
                     bind(ps, personaje);
-                    ps.setInt(10, personaje.getIdPersonaje());
+                    ps.setInt(11, personaje.getIdPersonaje());
                     filas = ps.executeUpdate();
                 }
                 if (filas == 0) {
@@ -135,14 +135,15 @@ public class PersonajeDAO {
 
     private static void bind(PreparedStatement ps, Personaje p) throws SQLException {
         ps.setString(1, p.getNombre());
-        ps.setString(2, p.getColorOjos());
-        ps.setString(3, p.getTipoCabello());
-        ps.setString(4, p.getColorCabello());
-        ps.setString(5, p.getColorPiel());
-        ps.setInt(6, p.isUsaLentes() ? 1 : 0);
-        ps.setInt(7, p.isTieneSonrisa() ? 1 : 0);
-        ps.setInt(8, p.isTieneBarba() ? 1 : 0);
-        ps.setString(9, p.getRutaImagen());
+        ps.setString(2, p.getGenero());
+        ps.setString(3, p.getColorOjos());
+        ps.setString(4, p.getTipoCabello());
+        ps.setString(5, p.getColorCabello());
+        ps.setString(6, p.getColorPiel());
+        ps.setInt(7, p.isUsaLentes() ? 1 : 0);
+        ps.setInt(8, p.isTieneSonrisa() ? 1 : 0);
+        ps.setInt(9, p.isTieneBarba() ? 1 : 0);
+        ps.setString(10, p.getRutaImagen());
     }
 
     private static void guardarAccesorios(Connection c, int id, String accesorios) throws SQLException {
@@ -171,6 +172,6 @@ public class PersonajeDAO {
                 rs.getString("color_cabello"), rs.getString("accesorios"),
                 rs.getInt("usa_lentes") == 1, rs.getInt("tiene_sonrisa") == 1,
                 rs.getInt("tiene_barba") == 1, rs.getString("ruta_imagen"),
-                rs.getString("color_piel"));
+                rs.getString("color_piel"), rs.getString("genero"));
     }
 }

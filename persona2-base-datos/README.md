@@ -4,17 +4,19 @@ Módulo de base de datos de Persona 2. El esquema guarda los personajes y sus ca
 
 ## Archivos
 
-- `src/main/resources/db/schema.sql`: tablas, claves, restricciones, índices y vista de estadísticas.
+- `src/main/resources/db/schema.sql`: tablas, claves, restricciones e índices base.
+- `src/main/resources/db/migration-v2.sql` y `migration-v3.sql`: migraciones para historial por usuario y el atributo `genero` en personajes.
 - `src/main/resources/db/seed.sql`: 24 personajes iniciales y sus accesorios.
 - `docs/modelo_entidad_relacion.md`: diagrama ER y cardinalidades de las relaciones.
 - `docs/elenco_personajes.md`: listado acordado con rasgos y nombre/ruta exactos de cada imagen para Persona 4.
 - `data/adivina-quien.db`: base de datos SQLite lista para abrir.
-- `src/main/java/persistencia/ConexionSQLite.java`: conexión JDBC; activa claves foráneas e inicializa esquema/datos base de forma idempotente al primer acceso.
+- `src/main/java/persistencia/ConexionSQLite.java`: conexión JDBC; activa claves foráneas, inicializa el esquema y migra bases anteriores a v2 sin borrar partidas.
 - `src/main/java/persistencia/PersonajeDAO.java`: operaciones CRUD y consultas de personajes.
+- `src/main/java/persistencia/PartidaDAO.java`: inicio/finalización de partidas e historial/estadísticas por ID de usuario.
 
 ## Uso desde Java
 
-El proyecto usa Java 21 y Maven. La dependencia `org.xerial:sqlite-jdbc` está declarada en `pom.xml`. El DAO utiliza `modelo.Personaje` con el constructor/getters de la clase del UML. El `modelo.Personaje` incluido aquí es un DTO de compatibilidad para compilar este módulo por separado; al integrarlo en el repositorio principal, conserva la clase `modelo.Personaje` que ya existe allí y copia el paquete `persistencia` y los recursos `db`.
+El proyecto usa Java 21 y Maven. La dependencia `org.xerial:sqlite-jdbc` está declarada en `pom.xml`. El DAO utiliza `modelo.Personaje`; el DTO incluido conserva el constructor anterior y añade un constructor con `genero` como último parámetro, además de `getGenero()`. Al integrarlo en el repositorio principal, agrega el campo, ese constructor y el getter a la clase compartida `modelo.Personaje` sin quitar los métodos de lógica del juego; copia también el paquete `persistencia` y los recursos `db`.
 
 ```java
 PersonajeDAO dao = new PersonajeDAO();
@@ -22,7 +24,22 @@ List<Personaje> tablero = dao.obtener24Aleatorios();
 Personaje personaje = dao.buscarPorId(1);
 ```
 
-La ruta predeterminada es `data/adivina-quien.db`, relativa al directorio de ejecución. Se puede cambiar con `-Dadivina.db.path=ruta/archivo.db`. Para una partida, Persona 6 puede insertar en `partidas` y dos filas en `participantes_partida` (roles `HUMANO` y `COMPUTADORA`); al terminar, actualiza estado, fecha de fin, turnos y resultado de cada participante. La vista `vista_estadisticas_jugador` agrupa partidas finalizadas por nombre mostrado.
+La ruta predeterminada es `data/adivina-quien.db`, relativa al directorio de ejecución. Se puede cambiar con `-Dadivina.db.path=ruta/archivo.db`. La lógica inicia y finaliza partidas mediante `PartidaDAO`; Persona 6 puede consultar el historial y las estadísticas con el mismo DAO o con la vista `vista_estadisticas_jugador`, que agrupa por `id_usuario`.
+
+### Historial vinculado a SesionActual
+
+Persona 5 proporciona el `idUsuario` de `SesionActual`; la lógica lo pasa a `PartidaDAO` (no se consulta la sesión directamente desde la capa de persistencia):
+
+```java
+PartidaDAO dao = new PartidaDAO();
+int idPartida = dao.registrarInicio(idUsuario, nombreMostrado,
+        idPersonajeHumano, idPersonajeComputadora);
+dao.finalizar(idPartida, idUsuario, turnos, "VICTORIA");
+List<PartidaHistorial> historial = dao.consultarHistorialPorUsuario(idUsuario);
+EstadisticasUsuario estadisticas = dao.consultarEstadisticasPorUsuario(idUsuario);
+```
+
+`id_usuario` se guarda en la fila `HUMANO`; la fila `COMPUTADORA` lleva `NULL`. No se define FK a usuarios porque Persona 5 administra las cuentas fuera de SQLite. La migración añade el campo conservando partidas antiguas, pero no puede asignarles una cuenta retroactivamente: esos registros previos quedan con `id_usuario = NULL` y no aparecen en consultas por usuario.
 
 ## Imágenes de personajes
 
@@ -30,6 +47,6 @@ Persona 4 debe colocar los archivos PNG con los nombres de `docs/elenco_personaj
 
 ## Modelo
 
-`personajes` almacena los rasgos de cardinalidad uno (ojos, cabello, piel, lentes, sonrisa, barba e imagen). `accesorios` y `personaje_accesorio` normalizan el rasgo de cardinalidad múltiple. Las relaciones usan FK con borrado en cascada para los accesorios del personaje. Las partidas guardan fecha, estado y turnos; participantes de partida conservan rol, nombre, personaje secreto y resultado. No se vincula a cuentas porque la autenticación se gestiona fuera de SQLite según la división del proyecto.
+`personajes` almacena los rasgos de cardinalidad uno (género, ojos, cabello, piel, lentes, sonrisa, barba e imagen). `accesorios` y `personaje_accesorio` normalizan el rasgo de cardinalidad múltiple. Las relaciones usan FK con borrado en cascada para los accesorios del personaje. Las partidas guardan fecha, estado y turnos; sus participantes conservan rol, nombre mostrado, personaje secreto, resultado y el `id_usuario` del jugador humano.
 
-Todas las conexiones activan `PRAGMA foreign_keys=ON`. Los booleanos se almacenan como `0/1`. El DAO representa los accesorios en `Personaje.accesorios` como texto separado por coma al mapearlos; en la base se mantienen en filas independientes.
+Todas las conexiones activan `PRAGMA foreign_keys=ON`. Los booleanos se almacenan como `0/1`. El DAO representa los accesorios en `Personaje.accesorios` como texto separado por coma al mapearlos; en la base se mantienen en filas independientes. `genero` usa `FEMENINO`, `MASCULINO` o `NO_ESPECIFICADO`; las partidas migradas conservan los personajes y el seed asigna género al elenco oficial.
