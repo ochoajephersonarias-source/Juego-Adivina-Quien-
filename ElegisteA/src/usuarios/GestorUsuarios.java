@@ -135,6 +135,23 @@ public class GestorUsuarios {
             return false;
         }
 
+
+        // Comprueba las credenciales y devuelve el usuario autenticado
+        // Devuelve null si el nombre o la contrasena no son validos
+        public Usuario autenticarUsuario(String nombreUsuario, char[] contrasena)
+        throws IOException, GeneralSecurityException {
+
+            Usuario usuario = buscarUsuario(nombreUsuario);
+
+            if (usuario == null || contrasena == null) {
+                return null;
+            }
+
+            return verificarHash(contrasena, usuario.getHashContrasena())
+                    ? usuario
+                    : null;
+        }
+
         return verificarHash(
                 contrasena,
                 usuario.getHashContrasena()

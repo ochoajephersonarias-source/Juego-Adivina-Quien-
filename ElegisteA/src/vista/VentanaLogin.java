@@ -143,29 +143,14 @@ public class VentanaLogin extends JFrame {
                 return;
             }
 
-            boolean valido = gestor.autenticar(nombre, contrasena);
+            Usuario usuario = gestor.autenticarUsuario(nombre, contrasena);
 
-            if (!valido) {
-
+            if (usuario == null) {
                 mostrarMensaje(
                         GestorIdioma.obtenerTexto("login.error"),
                         GestorIdioma.obtenerTexto("login.error_titulo"),
                         JOptionPane.ERROR_MESSAGE
                 );
-
-                return;
-            }
-
-            Usuario usuario = gestor.buscarUsuario(nombre);
-
-            if (usuario == null) {
-
-                mostrarMensaje(
-                        GestorIdioma.obtenerTexto("login.cuenta_no_recuperada"),
-                        GestorIdioma.obtenerTexto("login.error_titulo"),
-                        JOptionPane.ERROR_MESSAGE
-                );
-
                 return;
             }
 
