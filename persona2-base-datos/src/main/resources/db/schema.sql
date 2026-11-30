@@ -4,6 +4,8 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS personajes (
     id_personaje INTEGER PRIMARY KEY,
     nombre TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (length(trim(nombre)) > 0),
+    genero TEXT NOT NULL DEFAULT 'NO_ESPECIFICADO'
+        CHECK (genero IN ('FEMENINO', 'MASCULINO', 'NO_ESPECIFICADO')),
     color_ojos TEXT NOT NULL CHECK (length(trim(color_ojos)) > 0),
     tipo_cabello TEXT NOT NULL CHECK (length(trim(tipo_cabello)) > 0),
     color_cabello TEXT NOT NULL CHECK (length(trim(color_cabello)) > 0),
@@ -40,10 +42,15 @@ CREATE TABLE IF NOT EXISTS partidas (
 CREATE TABLE IF NOT EXISTS participantes_partida (
     id_partida INTEGER NOT NULL,
     rol TEXT NOT NULL CHECK (rol IN ('HUMANO', 'COMPUTADORA')),
+    -- ID de la cuenta de Persona 5. Solo la fila humana tiene usuario.
+    -- No hay FK porque las cuentas se almacenan fuera de esta base SQLite.
+    id_usuario INTEGER,
     nombre_mostrado TEXT NOT NULL CHECK (length(trim(nombre_mostrado)) > 0),
     id_personaje_secreto INTEGER,
     resultado TEXT CHECK (resultado IN ('VICTORIA', 'DERROTA', 'EMPATE')),
     PRIMARY KEY (id_partida, rol),
+    CHECK ((rol = 'HUMANO' AND id_usuario IS NOT NULL AND id_usuario > 0)
+        OR (rol = 'COMPUTADORA' AND id_usuario IS NULL)),
     FOREIGN KEY (id_partida) REFERENCES partidas(id_partida) ON DELETE CASCADE,
     FOREIGN KEY (id_personaje_secreto) REFERENCES personajes(id_personaje) ON DELETE SET NULL
 );
@@ -51,14 +58,3 @@ CREATE TABLE IF NOT EXISTS participantes_partida (
 CREATE INDEX IF NOT EXISTS idx_partidas_fecha ON partidas(fecha_inicio DESC);
 CREATE INDEX IF NOT EXISTS idx_partidas_estado_fecha ON partidas(estado, fecha_inicio DESC);
 CREATE INDEX IF NOT EXISTS idx_participante_personaje ON participantes_partida(id_personaje_secreto);
-
-CREATE VIEW IF NOT EXISTS vista_estadisticas_jugador AS
-SELECT p.nombre_mostrado AS jugador,
-       COUNT(*) AS partidas,
-       SUM(CASE WHEN p.resultado = 'VICTORIA' THEN 1 ELSE 0 END) AS victorias,
-       SUM(CASE WHEN p.resultado = 'DERROTA' THEN 1 ELSE 0 END) AS derrotas,
-       SUM(CASE WHEN p.resultado = 'EMPATE' THEN 1 ELSE 0 END) AS empates
-FROM participantes_partida p
-JOIN partidas j ON j.id_partida = p.id_partida
-WHERE p.rol = 'HUMANO' AND j.estado = 'FINALIZADA'
-GROUP BY p.nombre_mostrado COLLATE NOCASE;
