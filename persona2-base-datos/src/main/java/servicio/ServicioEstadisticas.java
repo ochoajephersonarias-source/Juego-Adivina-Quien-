@@ -1,9 +1,9 @@
 package servicio;
 
 import modelo.EstadisticasJugador;
-import modelo.PartidaHistorial;
 import modelo.ResultadoPartida;
-import persistencia.HistorialPartidaDAO;
+import persistencia.EstadisticasUsuario;
+import persistencia.PartidaDAO;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -13,42 +13,53 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-// Calcula indicadores usando las partidas leídas desde SQLite.
+// Calcula indicadores a partir del historial y resumen consultados en SQLite.
 public class ServicioEstadisticas {
-    private final HistorialPartidaDAO historialDAO;
+    private final PartidaDAO partidaDAO;
 
     public ServicioEstadisticas() {
-        this(new HistorialPartidaDAO());
+        this(new PartidaDAO());
     }
 
-    public ServicioEstadisticas(HistorialPartidaDAO historialDAO) {
-        this.historialDAO = historialDAO;
+    public ServicioEstadisticas(PartidaDAO partidaDAO) {
+        this.partidaDAO = partidaDAO;
     }
 
-    public List<PartidaHistorial> obtenerHistorial(String nombreJugador) throws SQLException {
-        return historialDAO.obtenerHistorial(nombreJugador);
-    }
-
-    public EstadisticasJugador obtenerEstadisticas(String nombreJugador) throws SQLException {
-        return calcular(obtenerHistorial(nombreJugador));
-    }
-
-    public EstadisticasJugador calcular(List<PartidaHistorial> historial) {
-        int victorias = 0;
-        int derrotas = 0;
-        int empates = 0;
-        long sumaTurnos = 0;
-
-        for (PartidaHistorial partida : historial) {
-            if (partida.resultado() == ResultadoPartida.VICTORIA) victorias++;
-            else if (partida.resultado() == ResultadoPartida.DERROTA) derrotas++;
-            else if (partida.resultado() == ResultadoPartida.EMPATE) empates++;
-            sumaTurnos += partida.turnos();
+    // Obtiene únicamente las partidas finalizadas del usuario.
+    public List<modelo.PartidaHistorial> obtenerHistorial(int idUsuario) throws SQLException {
+        if (idUsuario <= 0) {
+            throw new IllegalArgumentException("idUsuario debe ser positivo.");
         }
 
-        int total = historial.size();
-        double porcentaje = total == 0 ? 0.0 : redondearUnaDecimal(victorias * 100.0 / total);
-        double promedioTurnos = total == 0 ? 0.0 : (double) sumaTurnos / total;
+        return partidaDAO.consultarHistorialPorUsuario(idUsuario).stream()
+                .filter(partida -> "FINALIZADA".equals(partida.estado())
+                        && partida.resultadoUsuario() != null)
+                .map(partida -> new modelo.PartidaHistorial(
+                        partida.idPartida(),
+                        partida.fechaFin(),
+                        partida.turnos(),
+                        partida.personajeUsuario(),
+                        partida.personajeComputadora(),
+                        ResultadoPartida.valueOf(partida.resultadoUsuario())
+                ))
+                .toList();
+    }
+
+    // Usa los totales agrupados por id_usuario que prepara Persona 2.
+    public EstadisticasUsuario obtenerEstadisticasPersistidas(int idUsuario) throws SQLException {
+        return partidaDAO.consultarEstadisticasPorUsuario(idUsuario);
+    }
+
+    // Combina el resumen de SQLite con indicadores calculados desde el historial.
+    public EstadisticasJugador calcular(
+            List<modelo.PartidaHistorial> historial,
+            EstadisticasUsuario resumenPersistido
+    ) {
+        int racha = 0;
+        for (modelo.PartidaHistorial partida : historial) {
+            if (partida.resultado() != ResultadoPartida.VICTORIA) break;
+            racha++;
+        }
 
         Map<String, Integer> selecciones = contarPersonajesElegidos(historial);
         int maximo = selecciones.values().stream().mapToInt(Integer::intValue).max().orElse(0);
@@ -58,23 +69,47 @@ public class ServicioEstadisticas {
                 .sorted(String.CASE_INSENSITIVE_ORDER)
                 .toList();
 
-        // El DAO devuelve el historial de más reciente a más antiguo.
-        int racha = 0;
-        for (PartidaHistorial partida : historial) {
-            if (partida.resultado() != ResultadoPartida.VICTORIA) break;
-            racha++;
-        }
+        int total = resumenPersistido.partidas();
+        double porcentaje = total == 0
+                ? 0.0
+                : redondearUnaDecimal(resumenPersistido.victorias() * 100.0 / total);
+        double promedioTurnos = historial.isEmpty()
+                ? 0.0
+                : (double) historial.stream().mapToInt(modelo.PartidaHistorial::turnos).sum()
+                    / historial.size();
 
         return new EstadisticasJugador(
-                total, victorias, derrotas, empates, porcentaje, promedioTurnos,
-                masElegidos, maximo, racha
+                total,
+                resumenPersistido.victorias(),
+                resumenPersistido.derrotas(),
+                resumenPersistido.empates(),
+                porcentaje,
+                promedioTurnos,
+                masElegidos,
+                maximo,
+                racha
         );
     }
 
-    // Devuelve conteos ordenados por nombre para gráficas y tablas.
-    public Map<String, Integer> contarPersonajesElegidos(List<PartidaHistorial> historial) {
+    // Alternativa útil para calcular el resumen solo con una lista ya cargada.
+    public EstadisticasJugador calcular(List<modelo.PartidaHistorial> historial) {
+        int victorias = 0;
+        int derrotas = 0;
+        int empates = 0;
+        for (modelo.PartidaHistorial partida : historial) {
+            if (partida.resultado() == ResultadoPartida.VICTORIA) victorias++;
+            else if (partida.resultado() == ResultadoPartida.DERROTA) derrotas++;
+            else if (partida.resultado() == ResultadoPartida.EMPATE) empates++;
+        }
+        return calcular(historial, new EstadisticasUsuario(
+                0, "", historial.size(), victorias, derrotas, empates
+        ));
+    }
+
+    // Conteo de personajes del jugador, ordenado del más elegido al menos elegido. */
+    public Map<String, Integer> contarPersonajesElegidos(List<modelo.PartidaHistorial> historial) {
         Map<String, Integer> canonicos = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        for (PartidaHistorial partida : historial) {
+        for (modelo.PartidaHistorial partida : historial) {
             String nombre = partida.personajeJugador();
             if (nombre == null || nombre.isBlank()) continue;
             canonicos.merge(nombre.trim(), 1, Integer::sum);

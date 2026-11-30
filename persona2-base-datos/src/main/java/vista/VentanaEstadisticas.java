@@ -1,7 +1,7 @@
 package vista;
 
 import modelo.EstadisticasJugador;
-import modelo.PartidaHistorial;
+import persistencia.EstadisticasUsuario;
 import servicio.ServicioEstadisticas;
 import org.jfree.chart.ChartPanel;
 
@@ -21,9 +21,9 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 
-// Ventana de historial y estadísticas del jugador indicado
+/** Ventana de historial y estadísticas del usuario indicado por su ID numérico. */
 public class VentanaEstadisticas extends JFrame {
-    private final String nombreJugador;
+    private final int idUsuario;
     private final ServicioEstadisticas servicio;
     private final JPanel resumen = new JPanel(new GridLayout(0, 2, 12, 8));
     private final JPanel graficas = new JPanel(new GridLayout(2, 2, 8, 8));
@@ -36,18 +36,18 @@ public class VentanaEstadisticas extends JFrame {
         }
     };
 
-    public VentanaEstadisticas(String nombreJugador) throws SQLException {
-        this(nombreJugador, new ServicioEstadisticas());
+    public VentanaEstadisticas(int idUsuario) throws SQLException {
+        this(idUsuario, new ServicioEstadisticas());
     }
 
-    public VentanaEstadisticas(String nombreJugador, ServicioEstadisticas servicio) throws SQLException {
-        if (nombreJugador == null || nombreJugador.isBlank()) {
-            throw new IllegalArgumentException("Se necesita el nombre del jugador.");
+    public VentanaEstadisticas(int idUsuario, ServicioEstadisticas servicio) throws SQLException {
+        if (idUsuario <= 0) {
+            throw new IllegalArgumentException("El ID de usuario debe ser positivo.");
         }
-        this.nombreJugador = nombreJugador;
+        this.idUsuario = idUsuario;
         this.servicio = servicio;
 
-        setTitle("Estadísticas e historial - " + nombreJugador);
+        setTitle("Estadísticas e historial - Usuario " + idUsuario);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setSize(1050, 720);
         setLocationRelativeTo(null);
@@ -66,13 +66,15 @@ public class VentanaEstadisticas extends JFrame {
         actualizarDatos();
     }
 
-    // Vuelve a leer SQLite, se puede llamar al regresar de una partida.
+    /** Vuelve a consultar SQLite; se puede llamar al regresar de una partida. */
     public void actualizarDatos() throws SQLException {
-        List<PartidaHistorial> historial = servicio.obtenerHistorial(nombreJugador);
-        EstadisticasJugador estadisticas = servicio.calcular(historial);
+        List<modelo.PartidaHistorial> historial = servicio.obtenerHistorial(idUsuario);
+        EstadisticasUsuario resumenPersistido = servicio.obtenerEstadisticasPersistidas(idUsuario);
+        EstadisticasJugador estadisticas = servicio.calcular(historial, resumenPersistido);
 
         resumen.removeAll();
-        agregarDato("Jugador", nombreJugador);
+        String nombre = resumenPersistido.nombreMostrado();
+        agregarDato("Jugador", nombre == null || nombre.isBlank() ? "ID " + idUsuario : nombre);
         agregarDato("Partidas jugadas", Integer.toString(estadisticas.totalPartidas()));
         agregarDato("Victorias", Integer.toString(estadisticas.victorias()));
         agregarDato("Derrotas", Integer.toString(estadisticas.derrotas()));
@@ -87,7 +89,7 @@ public class VentanaEstadisticas extends JFrame {
         agregarDato("Personaje(s) más elegido(s)", personajes);
 
         modeloTabla.setRowCount(0);
-        for (PartidaHistorial partida : historial) {
+        for (modelo.PartidaHistorial partida : historial) {
             modeloTabla.addRow(new Object[]{
                     partida.fechaFin(),
                     partida.resultado(),
@@ -121,9 +123,9 @@ public class VentanaEstadisticas extends JFrame {
         return valor == null || valor.isBlank() ? "(no disponible)" : valor;
     }
 
-    public static void mostrar(String nombreJugador) {
+    public static void mostrar(int idUsuario) {
         try {
-            new VentanaEstadisticas(nombreJugador).setVisible(true);
+            new VentanaEstadisticas(idUsuario).setVisible(true);
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(null,
                     "No se pudieron cargar las estadísticas: " + ex.getMessage(),
@@ -134,15 +136,21 @@ public class VentanaEstadisticas extends JFrame {
     /** Punto de entrada para abrir la ventana directamente desde IntelliJ. */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            String nombre = JOptionPane.showInputDialog(
+            String entrada = JOptionPane.showInputDialog(
                     null,
-                    "Escribe el nombre de usuario para consultar su historial:",
+                    "Escribe el ID numérico de usuario para consultar su historial:",
                     "Estadísticas del jugador",
                     JOptionPane.QUESTION_MESSAGE
             );
 
-            if (nombre != null && !nombre.isBlank()) {
-                mostrar(nombre.trim());
+            if (entrada == null || entrada.isBlank()) return;
+
+            try {
+                mostrar(Integer.parseInt(entrada.trim()));
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(null,
+                        "El ID debe ser un número entero.",
+                        "ID no válido", JOptionPane.WARNING_MESSAGE);
             }
         });
     }
