@@ -169,7 +169,7 @@ public class VistaPrincipal extends JFrame {
 
         comboPreguntas = new JComboBox<>();
         comboPreguntas.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        comboPreguntas.setPreferredSize(new Dimension(280, 30));
+        comboPreguntas.setPreferredSize(new Dimension(200, 30));
 
         btnPreguntar = new JButton("Preguntar");
         btnPreguntar.setFont(new Font("SansSerif", Font.BOLD, 13));
@@ -177,7 +177,7 @@ public class VistaPrincipal extends JFrame {
         btnPreguntar.setFocusPainted(false);
 
         lblRespuesta = new JLabel(" ");
-        lblRespuesta.setFont(new Font("SansSerif", Font.BOLD, 12));
+        lblRespuesta.setFont(new Font("SansSerif", Font.BOLD, 11));
         lblRespuesta.setForeground(new Color(30, 58, 95));
 
         zonaIzquierda.add(lblPregunta);
@@ -190,12 +190,12 @@ public class VistaPrincipal extends JFrame {
 
         btnModoArriesgar = new JToggleButton("Modo Seleccionar Identidad");
         btnModoArriesgar.setFont(new Font("SansSerif", Font.BOLD, 12));
-        btnModoArriesgar.setPreferredSize(new Dimension(205, 30));
+        btnModoArriesgar.setPreferredSize(new Dimension(185, 30));
         btnModoArriesgar.setFocusPainted(false);
 
         btnConfirmarIdentidad = new JButton("¿Es este personaje?");
         btnConfirmarIdentidad.setFont(new Font("SansSerif", Font.BOLD, 12));
-        btnConfirmarIdentidad.setPreferredSize(new Dimension(165, 30));
+        btnConfirmarIdentidad.setPreferredSize(new Dimension(145, 30));
         btnConfirmarIdentidad.setEnabled(false);
         btnConfirmarIdentidad.setFocusPainted(false);
 
