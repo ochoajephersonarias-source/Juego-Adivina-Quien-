@@ -80,4 +80,25 @@ public class Personaje implements Adivinable {
     public boolean isTieneBarba() {
         return tieneBarba;
     }
+
+    public boolean coincideCarasteristica(String categoria, String valor) {
+        if (categoria == null || valor == null) {
+            return false;
+        }
+        String cat = categoria.trim().toLowerCase();
+        String val = valor.trim().toLowerCase();
+
+        return switch (cat) {
+            case "nombre" -> nombre != null && nombre.toLowerCase().equals(val);
+            case "colorojos" -> colorOjos != null && colorOjos.toLowerCase().equals(val);
+            case "tipocabello" -> tipoCabello != null && tipoCabello.toLowerCase().equals(val);
+            case "colorcabello" -> colorCabello != null && colorCabello.toLowerCase().equals(val);
+            case "accesorios" -> accesorios != null && accesorios.toLowerCase().equals(val);
+            case "colorpiel" -> colorPiel != null && colorPiel.toLowerCase().equals(val);
+            case "usalentes" -> String.valueOf(usaLentes).equalsIgnoreCase(val);
+            case "tienesonrisa" -> String.valueOf(tieneSonrisa).equalsIgnoreCase(val);
+            case "tienebarba" -> String.valueOf(tieneBarba).equalsIgnoreCase(val);
+            default -> false;
+        };
+    }
 }
