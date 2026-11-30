@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+    .title { font-size: 26px; font-weight: 700; }
+    .subtitle { font-size: 14px; fill: #45536b; }
+    .head { fill: #dbeafe; stroke: #334155; stroke-width: 1.5; }
+    .box { fill: #fff; stroke: #334155; stroke-width: 1.5; }
+    .name { font-size: 16px; font-weight: 700; }
+    .field { font-size: 14px; }
+    .key { font-size: 12px; fill: #475569; }
+    .edge { fill: none; stroke: #475569; stroke-width: 2; }
+    .edge-label { font-size: 12px; fill: #334155; }
+    .note { font-size: 13px; fill: #334155; }
+  </style>
+  <text x="40" y="38" class="title">Modelo entidad-relación — Adivina Quién</text>
+  <text x="40" y="62" class="subtitle">Esquema SQLite. Las cuentas de usuario se gestionan fuera de esta base de datos.</text>
+
+  <!-- Relationships -->
+  <path class="edge" d="M370 200 H405 V265 H750 V220 H770" />
+  <text x="388" y="252" class="edge-label">1:N</text>
+  <path class="edge" d="M720 160 H770" />
+  <text x="733" y="150" class="edge-label">1:N</text>
+  <path class="edge" d="M370 520 H410 V532 H450" />
+  <text x="378" y="510" class="edge-label">1:N</text>
+  <path class="edge" d="M205 310 V400 H580 V432" />
+  <text x="215" y="365" class="edge-label">0:N personajes secretos</text>
+
+  <!-- PERSONAJES -->
+  <rect x="40" y="90" width="330" height="245" rx="4" class="box" />
+  <path d="M40 90 H370 V126 H40 Z" class="head" />
+  <text x="55" y="114" class="name">PERSONAJES</text>
+  <text x="56" y="151" class="field">INTEGER  id_personaje</text><text x="280" y="151" class="key">PK</text>
+  <text x="56" y="171" class="field">TEXT     nombre</text><text x="280" y="171" class="key">UK</text>
+  <text x="56" y="191" class="field">TEXT     genero</text>
+  <text x="56" y="211" class="field">TEXT     color_ojos</text>
+  <text x="56" y="231" class="field">TEXT     tipo_cabello</text>
+  <text x="56" y="251" class="field">TEXT     color_cabello</text>
+  <text x="56" y="271" class="field">TEXT     color_piel</text>
+  <text x="56" y="291" class="field">BOOLEAN  usa_lentes, tiene_sonrisa, tiene_barba</text>
+  <text x="56" y="311" class="field">TEXT     ruta_imagen</text>
+
+  <!-- ACCESORIOS -->
+  <rect x="450" y="90" width="270" height="140" rx="4" class="box" />
+  <path d="M450 90 H720 V126 H450 Z" class="head" />
+  <text x="465" y="114" class="name">ACCESORIOS</text>
+  <text x="466" y="153" class="field">INTEGER  id_accesorio</text><text x="650" y="153" class="key">PK</text>
+  <text x="466" y="180" class="field">TEXT     nombre</text><text x="650" y="180" class="key">UK</text>
+
+  <!-- PERSONAJE_ACCESORIO -->
+  <rect x="770" y="90" width="370" height="160" rx="4" class="box" />
+  <path d="M770 90 H1140 V126 H770 Z" class="head" />
+  <text x="785" y="114" class="name">PERSONAJE_ACCESORIO</text>
+  <text x="786" y="153" class="field">INTEGER  id_personaje</text><text x="1020" y="153" class="key">PK, FK</text>
+  <text x="786" y="180" class="field">INTEGER  id_accesorio</text><text x="1020" y="180" class="key">PK, FK</text>
+  <text x="786" y="220" class="subtitle">Resuelve la relación N:M</text>
+
+  <!-- PARTIDAS -->
+  <rect x="40" y="432" width="330" height="185" rx="4" class="box" />
+  <path d="M40 432 H370 V468 H40 Z" class="head" />
+  <text x="55" y="456" class="name">PARTIDAS</text>
+  <text x="56" y="493" class="field">INTEGER  id_partida</text><text x="280" y="493" class="key">PK</text>
+  <text x="56" y="518" class="field">TEXT     fecha_inicio</text>
+  <text x="56" y="543" class="field">TEXT     fecha_fin</text>
+  <text x="56" y="568" class="field">TEXT     estado</text>
+  <text x="56" y="593" class="field">INTEGER  turnos</text>
+
+  <!-- PARTICIPANTES_PARTIDA -->
+  <rect x="450" y="432" width="450" height="250" rx="4" class="box" />
+  <path d="M450 432 H900 V468 H450 Z" class="head" />
+  <text x="465" y="456" class="name">PARTICIPANTES_PARTIDA</text>
+  <text x="466" y="493" class="field">INTEGER  id_partida</text><text x="740" y="493" class="key">PK, FK</text>
+  <text x="466" y="518" class="field">TEXT     rol</text><text x="740" y="518" class="key">PK</text>
+  <rect x="460" y="526" width="430" height="28" fill="#eff6ff" />
+  <text x="466" y="545" class="field" font-weight="700">INTEGER  id_usuario</text>
+  <text x="466" y="574" class="field">TEXT     nombre_mostrado</text>
+  <text x="466" y="599" class="field">INTEGER  id_personaje_secreto</text><text x="740" y="599" class="key">FK</text>
+  <text x="466" y="624" class="field">TEXT     resultado</text>
+  <text x="466" y="657" class="subtitle">id_usuario: cuenta humana; NULL para la computadora; sin FK.</text>
+
+  <rect x="40" y="675" width="1100" height="48" rx="4" fill="#f1f5f9" stroke="#cbd5e1" />
+  <text x="55" y="696" class="note">La PK de PARTICIPANTES_PARTIDA es (id_partida, rol). id_usuario identifica la cuenta de Persona 5 y no se relaciona con una tabla local.</text>
+  <text x="55" y="714" class="note">Cada partida registra participantes; cada personaje puede aparecer como personaje secreto en varias partidas.</text>
+</svg>
