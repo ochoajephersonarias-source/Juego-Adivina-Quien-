@@ -1,4 +1,4 @@
-package modelo;
+package logica.modelo;
 
 /**
  * Define el contrato para evaluar si un personaje candidato es válido dentro del juego.

@@ -1,4 +1,6 @@
-import modelo.Personaje;
+package logica;
+
+import logica.modelo.Personaje;
 
 /**
  * Clase base abstracta que representa a un participante del juego
@@ -8,7 +10,7 @@ public abstract class Participante {
 
     private int idParticipante;
     private String nombre;
-    private Personaje personajeSecreto;
+    protected Personaje personajeSecreto;
 
     /**
      * Crea un participante con su identificador y nombre inicial.

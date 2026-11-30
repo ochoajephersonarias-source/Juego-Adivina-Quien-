@@ -1,4 +1,6 @@
-import modelo.Personaje;
+package logica;
+
+import logica.modelo.Personaje;
 
 /**
  * Representa al jugador humano que participa en la partida y puede declarar
@@ -27,6 +29,6 @@ public class JugadorHumano extends Participante {
         if (secreto == null || objetivo == null) {
             return false;
         }
-        return secreto.equals(objetivo) || secreto.getIdPersonaje() == objetivo.getIdPersonaje();
+        return secreto.equals(objetivo);
     }
 }
