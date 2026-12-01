@@ -212,15 +212,4 @@ public class VentanaLogin extends JFrame {
         );
     }
 
-    public static void main(String[] args) {
-
-        SwingUtilities.invokeLater(() -> {
-
-            GestorUsuarios gestor = new GestorUsuarios();
-
-            VentanaLogin ventana = new VentanaLogin(gestor);
-
-            ventana.setVisible(true);
-        });
-    }
 }

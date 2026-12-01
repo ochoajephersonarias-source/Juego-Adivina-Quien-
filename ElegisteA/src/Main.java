@@ -11,14 +11,14 @@ public class Main {
         SwingUtilities.invokeLater(() -> {
 
             String[] idiomas = {
-                    "Español",
-                    "English"
+                    GestorIdioma.obtenerTexto("idioma.espanol"),
+                    GestorIdioma.obtenerTexto("idioma.ingles")
             };
 
             int seleccion = JOptionPane.showOptionDialog(
                     null,
-                    "Selecciona tu idioma / Select your language:",
-                    "Adivina Quién / Guess Who",
+                    GestorIdioma.obtenerTexto("inicio.idioma.mensaje"),
+                    GestorIdioma.obtenerTexto("inicio.idioma.titulo"),
                     JOptionPane.DEFAULT_OPTION,
                     JOptionPane.QUESTION_MESSAGE,
                     null,
