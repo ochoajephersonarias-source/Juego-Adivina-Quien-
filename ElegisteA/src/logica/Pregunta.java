@@ -1,7 +1,7 @@
 package logica;
 
 import java.util.Objects;
-import logica.modelo.Personaje;
+import modelo.Personaje;
 
 /**
  * Representa una pregunta del juego asociada a una categoría, un valor esperado

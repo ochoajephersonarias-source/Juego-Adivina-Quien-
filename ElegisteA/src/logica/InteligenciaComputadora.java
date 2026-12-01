@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import logica.modelo.Personaje;
+import modelo.Personaje;
 
 /**
  * Representa al oponente controlado por la computadora, manteniendo la lista

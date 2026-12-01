@@ -3,8 +3,8 @@ package logica;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import logica.modelo.Personaje;
-import logica.modelo.ResultadoPartida;
+import modelo.Personaje;
+import modelo.ResultadoPartida;
 
 /**
  * Coordina el estado, los turnos, las preguntas, el descarte y la finalización

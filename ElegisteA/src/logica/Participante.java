@@ -1,6 +1,6 @@
 package logica;
 
-import logica.modelo.Personaje;
+import modelo.Personaje;
 
 /**
  * Clase base abstracta que representa a un participante del juego

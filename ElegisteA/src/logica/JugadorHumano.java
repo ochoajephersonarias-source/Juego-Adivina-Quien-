@@ -1,6 +1,6 @@
 package logica;
 
-import logica.modelo.Personaje;
+import modelo.Personaje;
 
 /**
  * Representa al jugador humano que participa en la partida y puede declarar

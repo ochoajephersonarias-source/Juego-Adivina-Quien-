@@ -6,6 +6,7 @@ import logica.InteligenciaComputadora;
 import logica.JugadorHumano;
 import logica.Partida;
 import logica.Pregunta;
+import modelo.Personaje;
 import persistencia.PartidaDAO;
 import persistencia.EstadisticasUsuario;
 import servicio.ServicioEstadisticas;
@@ -19,9 +20,7 @@ public class ControladorJuego {
 
     private final VistaPrincipal vista;
     private final Partida partida;
-    private final List<modelo.Personaje> personajesVista;
-    private final List<logica.modelo.Personaje> personajesLogica;
-    private final Map<Integer, logica.modelo.Personaje> mapaLogicaPorId;
+    private final List<Personaje> personajesVista;
     private final Map<String, Pregunta> mapaPreguntas;
     private final Random random;
     private final int idUsuarioEstadisticas;
@@ -37,14 +36,11 @@ public class ControladorJuego {
 
     public ControladorJuego(VistaPrincipal vista,
                             Partida partida,
-                            List<modelo.Personaje> personajesVista,
-                            List<logica.modelo.Personaje> personajesLogica,
+                            List<Personaje> personajesVista,
                             int idUsuarioEstadisticas) {
         this.vista = vista;
         this.partida = partida;
         this.personajesVista = personajesVista;
-        this.personajesLogica = personajesLogica;
-        this.mapaLogicaPorId = new HashMap<>();
         this.mapaPreguntas = new LinkedHashMap<>();
         this.random = new Random();
         this.idUsuarioEstadisticas = idUsuarioEstadisticas;
@@ -57,10 +53,6 @@ public class ControladorJuego {
         this.partidasPerdidas = 0;
         this.idPartidaPersistida = -1;
         this.resultadoPersistido = false;
-
-        for (logica.modelo.Personaje p : personajesLogica) {
-            mapaLogicaPorId.put(p.getIdPersonaje(), p);
-        }
 
         inicializarCatalogoPreguntas();
         cargarTotalesPersistidos();
@@ -203,7 +195,7 @@ public class ControladorJuego {
         partida.iniciarPartida();
 
         // Asignar personaje secreto aleatorio a la computadora
-        logica.modelo.Personaje secretoIA = personajesLogica.get(random.nextInt(personajesLogica.size()));
+        Personaje secretoIA = personajesVista.get(random.nextInt(personajesVista.size()));
         partida.getComputadora().seleccionarPersonaje(secretoIA);
 
         String nombreJugador = partida.getJugadorHumano().getNombre();
@@ -220,7 +212,7 @@ public class ControladorJuego {
             return;
         }
 
-        logica.modelo.Personaje elegido = mapaLogicaPorId.get(tarjeta.getIdPersonaje());
+        Personaje elegido = buscarPersonajePorId(tarjeta.getIdPersonaje());
         partida.getJugadorHumano().seleccionarPersonaje(elegido);
         registrarInicioPersistido(elegido, partida.getComputadora().getPersonajeSecreto());
         esperandoSeleccionSecreta = false;
@@ -275,7 +267,7 @@ public class ControladorJuego {
 
         // 1. Si la computadora ya redujo a 1 candidato, declara identidad
         if (ia.debeDeclararIdentidad()) {
-            logica.modelo.Personaje sospechoso = ia.obtenerPersonajeADeclarar();
+            Personaje sospechoso = ia.obtenerPersonajeADeclarar();
             boolean acierto = partida.declararIdentidad(ia, sospechoso);
             if (acierto) {
                 partidasPerdidas++;
@@ -318,9 +310,9 @@ public class ControladorJuego {
             return;
         }
 
-        logica.modelo.Personaje objetivo = mapaLogicaPorId.get(idSeleccionado);
+        Personaje objetivo = buscarPersonajePorId(idSeleccionado);
         JugadorHumano humano = partida.getJugadorHumano();
-        logica.modelo.Personaje secretoRealIA = partida.getComputadora().getPersonajeSecreto();
+        Personaje secretoRealIA = partida.getComputadora().getPersonajeSecreto();
 
         boolean acierto = partida.declararIdentidad(humano, objetivo);
 
@@ -370,8 +362,8 @@ public class ControladorJuego {
         vista.volverAlMenu();
     }
 
-    private void registrarInicioPersistido(logica.modelo.Personaje personajeJugador,
-                                           logica.modelo.Personaje personajeComputadora) {
+    private void registrarInicioPersistido(Personaje personajeJugador,
+                                           Personaje personajeComputadora) {
         if (personajeJugador == null || personajeComputadora == null) return;
         try {
             idPartidaPersistida = partidaDAO.registrarInicio(
@@ -432,6 +424,15 @@ public class ControladorJuego {
         for (PanelTarjetaPersonaje t : vista.getPanelTablero().getTarjetas()) {
             if (t.getIdPersonaje() == id) {
                 return t;
+            }
+        }
+        return null;
+    }
+
+    private Personaje buscarPersonajePorId(int id) {
+        for (Personaje personaje : personajesVista) {
+            if (personaje.getIdPersonaje() == id) {
+                return personaje;
             }
         }
         return null;

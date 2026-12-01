@@ -16,7 +16,6 @@ import persistencia.PersonajeDAO;
 import estadisticas.MapeoUsuarioEstadisticasDAO;
 
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 
 public class VentanaMenu extends JFrame {
@@ -116,24 +115,6 @@ public class VentanaMenu extends JFrame {
                 return;
             }
 
-            List<logica.modelo.Personaje> personajesLogica = new ArrayList<>();
-
-            for (modelo.Personaje p : personajesVista) {
-                personajesLogica.add(new logica.modelo.Personaje(
-                        p.getIdPersonaje(),
-                        p.getNombre(),
-                        p.getColorOjos(),
-                        p.getTipoCabello(),
-                        p.getColorCabello(),
-                        p.getAccesorios(),
-                        p.isUsaLentes(),
-                        p.isTieneSonrisa(),
-                        p.isTieneBarba(),
-                        p.getRutaImagen(),
-                        p.getColorPiel()
-                ));
-            }
-
             String nombre = SesionActual.obtenerNombreUsuario();
             int idUsuarioEstadisticas = new MapeoUsuarioEstadisticasDAO().obtenerOCrear(
                     SesionActual.obtenerIdUsuario(), nombre);
@@ -148,10 +129,10 @@ public class VentanaMenu extends JFrame {
 
             JugadorHumano humano = new JugadorHumano(0, nombre);
             InteligenciaComputadora computadora =
-                    new InteligenciaComputadora(-1, "Computadora", personajesLogica);
+                    new InteligenciaComputadora(-1, "Computadora", personajesVista);
 
             Partida partida =
-                    new Partida(humano, computadora, personajesLogica);
+                    new Partida(humano, computadora, personajesVista);
 
             VistaPrincipal vistaJuego = new VistaPrincipal();
             vistaJuego.setNombreJugadorIngresado(nombre);
@@ -165,7 +146,6 @@ public class VentanaMenu extends JFrame {
                     vistaJuego,
                     partida,
                     personajesVista,
-                    personajesLogica,
                     idUsuarioEstadisticas
             );
 
