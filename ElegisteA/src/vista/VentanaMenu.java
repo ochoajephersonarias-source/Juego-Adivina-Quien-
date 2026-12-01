@@ -7,6 +7,17 @@ import usuarios.SesionActual;
 import javax.swing.*;
 import java.awt.*;
 
+import juego.controlador.ControladorJuego;
+import juego.vista.VistaPrincipal;
+import logica.InteligenciaComputadora;
+import logica.JugadorHumano;
+import logica.Partida;
+import persistencia.PersonajeDAO;
+
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
 public class VentanaMenu extends JFrame {
 
     private final GestorUsuarios gestor;
@@ -48,14 +59,7 @@ public class VentanaMenu extends JFrame {
         botonIdioma = new JButton();
         botonCerrar = new JButton();
 
-        botonJugar.addActionListener(e -> {
-
-            mostrarInformacion(
-                    GestorIdioma.obtenerTexto("juego.pendiente"),
-                    GestorIdioma.obtenerTexto("menu.jugar")
-            );
-
-        });
+        botonJugar.addActionListener(e -> abrirJuego());
 
         botonPerfil.addActionListener(e -> {
 
@@ -90,6 +94,77 @@ public class VentanaMenu extends JFrame {
         add(principal);
 
         actualizarTextos();
+    }
+
+    private void abrirJuego() {
+        try {
+            List<modelo.Personaje> personajesVista =
+                    new PersonajeDAO().obtener24Aleatorios();
+
+            if (personajesVista == null || personajesVista.size() < 2) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "No hay suficientes personajes para iniciar la partida."
+                );
+                return;
+            }
+
+            List<logica.modelo.Personaje> personajesLogica = new ArrayList<>();
+
+            for (modelo.Personaje p : personajesVista) {
+                personajesLogica.add(new logica.modelo.Personaje(
+                        p.getIdPersonaje(),
+                        p.getNombre(),
+                        p.getColorOjos(),
+                        p.getTipoCabello(),
+                        p.getColorCabello(),
+                        p.getAccesorios(),
+                        p.isUsaLentes(),
+                        p.isTieneSonrisa(),
+                        p.isTieneBarba(),
+                        p.getRutaImagen(),
+                        p.getColorPiel()
+                ));
+            }
+
+            String nombre = SesionActual.obtenerNombreUsuario();
+
+            if (nombre == null || nombre.isBlank()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "No se encontró el usuario activo."
+                );
+                return;
+            }
+
+            JugadorHumano humano = new JugadorHumano(0, nombre);
+            InteligenciaComputadora computadora =
+                    new InteligenciaComputadora(-1, "Computadora", personajesLogica);
+
+            Partida partida =
+                    new Partida(humano, computadora, personajesLogica);
+
+            VistaPrincipal vistaJuego = new VistaPrincipal();
+            vistaJuego.setNombreJugadorIngresado(nombre);
+
+            new ControladorJuego(
+                    vistaJuego,
+                    partida,
+                    personajesVista,
+                    personajesLogica
+            );
+
+            vistaJuego.setVisible(true);
+            setVisible(false);
+
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No se pudieron cargar los personajes: " + ex.getMessage(),
+                    "Error al iniciar el juego",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     private void actualizarTextos() {

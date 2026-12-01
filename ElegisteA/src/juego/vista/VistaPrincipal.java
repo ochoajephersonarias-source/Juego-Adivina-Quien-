@@ -269,6 +269,8 @@ public class VistaPrincipal extends JFrame {
         return txtNombreJugador.getText().trim();
     }
 
+    public void setNombreJugadorIngresado(String nombre) { txtNombreJugador.setText(nombre == null ? "" : nombre.trim());}
+
     public void setTextoEstado(String texto) {
         lblEstado.setText(texto);
     }
