@@ -1,4 +1,6 @@
-package modelo;
+package logica.modelo;
+
+import java.util.Objects;
 
 public class Personaje implements Adivinable {
     private int idPersonaje;
@@ -79,5 +81,41 @@ public class Personaje implements Adivinable {
 
     public boolean isTieneBarba() {
         return tieneBarba;
+    }
+
+    public boolean coincideCarasteristica(String categoria, String valor) {
+        if (categoria == null || valor == null) {
+            return false;
+        }
+        String cat = categoria.trim().toLowerCase();
+        String val = valor.trim().toLowerCase();
+
+        return switch (cat) {
+            case "nombre" -> nombre != null && nombre.equalsIgnoreCase(val);
+            case "colorojos", "color_ojos", "ojos" -> colorOjos != null && colorOjos.equalsIgnoreCase(val);
+            case "tipocabello", "tipo_cabello" -> tipoCabello != null && tipoCabello.equalsIgnoreCase(val);
+            case "colorcabello", "color_cabello", "cabello" -> colorCabello != null && colorCabello.equalsIgnoreCase(val);
+            case "accesorios", "accesorio" -> accesorios != null && accesorios.equalsIgnoreCase(val);
+            case "colorpiel", "color_piel", "piel" -> colorPiel != null && colorPiel.equalsIgnoreCase(val);
+            case "usalentes", "usa_lentes", "lentes" -> Boolean.toString(usaLentes).equalsIgnoreCase(val);
+            case "tienesonrisa", "tiene_sonrisa", "sonrisa" -> Boolean.toString(tieneSonrisa).equalsIgnoreCase(val);
+            case "tienebarba", "tiene_barba", "barba" -> Boolean.toString(tieneBarba).equalsIgnoreCase(val);
+            default -> false;
+        };
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Personaje other)) return false;
+        if (this.idPersonaje != 0 && other.idPersonaje != 0) {
+            return this.idPersonaje == other.idPersonaje;
+        }
+        return Objects.equals(this.nombre, other.nombre);
+    }
+
+    @Override
+    public int hashCode() {
+        return idPersonaje != 0 ? Integer.hashCode(idPersonaje) : Objects.hashCode(nombre);
     }
 }

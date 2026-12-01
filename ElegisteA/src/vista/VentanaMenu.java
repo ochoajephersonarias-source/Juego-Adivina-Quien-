@@ -7,6 +7,18 @@ import usuarios.SesionActual;
 import javax.swing.*;
 import java.awt.*;
 
+import juego.controlador.ControladorJuego;
+import juego.vista.VistaPrincipal;
+import logica.InteligenciaComputadora;
+import logica.JugadorHumano;
+import logica.Partida;
+import persistencia.PersonajeDAO;
+import estadisticas.MapeoUsuarioEstadisticasDAO;
+
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
 public class VentanaMenu extends JFrame {
 
     private final GestorUsuarios gestor;
@@ -18,6 +30,7 @@ public class VentanaMenu extends JFrame {
     private JButton botonPerfil;
     private JButton botonIdioma;
     private JButton botonCerrar;
+    private JButton botonEstadisticas;
 
     public VentanaMenu(GestorUsuarios gestor) {
 
@@ -47,15 +60,9 @@ public class VentanaMenu extends JFrame {
         botonPerfil = new JButton();
         botonIdioma = new JButton();
         botonCerrar = new JButton();
+        botonEstadisticas = new JButton();
 
-        botonJugar.addActionListener(e -> {
-
-            mostrarInformacion(
-                    GestorIdioma.obtenerTexto("juego.pendiente"),
-                    GestorIdioma.obtenerTexto("menu.jugar")
-            );
-
-        });
+        botonJugar.addActionListener(e -> abrirJuego());
 
         botonPerfil.addActionListener(e -> {
 
@@ -69,18 +76,22 @@ public class VentanaMenu extends JFrame {
             mostrarInformacion(
                     mensaje,
                     GestorIdioma.obtenerTexto("perfil.titulo")
+
             );
 
         });
 
         botonIdioma.addActionListener(e -> cambiarIdioma());
 
+        botonEstadisticas.addActionListener(e -> abrirEstadisticas());
+
         botonCerrar.addActionListener(e -> cerrarSesion());
 
-        JPanel botones = new JPanel(new GridLayout(4, 1, 10, 12));
+        JPanel botones = new JPanel(new GridLayout(5, 1, 10, 12));
 
         botones.add(botonJugar);
         botones.add(botonPerfil);
+        botones.add(botonEstadisticas);
         botones.add(botonIdioma);
         botones.add(botonCerrar);
 
@@ -90,6 +101,85 @@ public class VentanaMenu extends JFrame {
         add(principal);
 
         actualizarTextos();
+    }
+
+    private void abrirJuego() {
+        try {
+            List<modelo.Personaje> personajesVista =
+                    new PersonajeDAO().obtener24Aleatorios();
+
+            if (personajesVista == null || personajesVista.size() < 2) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "No hay suficientes personajes para iniciar la partida."
+                );
+                return;
+            }
+
+            List<logica.modelo.Personaje> personajesLogica = new ArrayList<>();
+
+            for (modelo.Personaje p : personajesVista) {
+                personajesLogica.add(new logica.modelo.Personaje(
+                        p.getIdPersonaje(),
+                        p.getNombre(),
+                        p.getColorOjos(),
+                        p.getTipoCabello(),
+                        p.getColorCabello(),
+                        p.getAccesorios(),
+                        p.isUsaLentes(),
+                        p.isTieneSonrisa(),
+                        p.isTieneBarba(),
+                        p.getRutaImagen(),
+                        p.getColorPiel()
+                ));
+            }
+
+            String nombre = SesionActual.obtenerNombreUsuario();
+            int idUsuarioEstadisticas = new MapeoUsuarioEstadisticasDAO().obtenerOCrear(
+                    SesionActual.obtenerIdUsuario(), nombre);
+
+            if (nombre == null || nombre.isBlank()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "No se encontró el usuario activo."
+                );
+                return;
+            }
+
+            JugadorHumano humano = new JugadorHumano(0, nombre);
+            InteligenciaComputadora computadora =
+                    new InteligenciaComputadora(-1, "Computadora", personajesLogica);
+
+            Partida partida =
+                    new Partida(humano, computadora, personajesLogica);
+
+            VistaPrincipal vistaJuego = new VistaPrincipal();
+            vistaJuego.setNombreJugadorIngresado(nombre);
+            vistaJuego.setAccionVolverMenu(() -> {
+                vistaJuego.dispose();
+                setVisible(true);
+                toFront();
+            });
+
+            new ControladorJuego(
+                    vistaJuego,
+                    partida,
+                    personajesVista,
+                    personajesLogica,
+                    idUsuarioEstadisticas
+            );
+
+            vistaJuego.setVisible(true);
+            setVisible(false);
+
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No se pudieron cargar los personajes: " + ex.getMessage(),
+                    "Error al iniciar el juego",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     private void actualizarTextos() {
@@ -122,6 +212,8 @@ public class VentanaMenu extends JFrame {
         botonPerfil.setText(
                 GestorIdioma.obtenerTexto("menu.perfil")
         );
+
+        botonEstadisticas.setText(GestorIdioma.obtenerTexto("menu.estadisticas"));
 
         botonIdioma.setText(
                 GestorIdioma.obtenerTexto("menu.idioma")
@@ -169,6 +261,18 @@ public class VentanaMenu extends JFrame {
             GestorIdioma.cambiarIdioma(idioma);
 
             actualizarTextos();
+        }
+    }
+
+    private void abrirEstadisticas() {
+        try {
+            int idUsuario = new MapeoUsuarioEstadisticasDAO().obtenerOCrear(
+                    SesionActual.obtenerIdUsuario(), SesionActual.obtenerNombreUsuario());
+            VentanaEstadisticas.mostrar(idUsuario, this);
+        } catch (SQLException | IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "No se pudieron abrir las estadísticas: " + ex.getMessage(),
+                    "Error de estadísticas", JOptionPane.ERROR_MESSAGE);
         }
     }
 
