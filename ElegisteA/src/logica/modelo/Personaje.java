@@ -83,7 +83,7 @@ public class Personaje implements Adivinable {
         return tieneBarba;
     }
 
-    public boolean coincideCarasteristica(String categoria, String valor) {
+    public boolean coincideCaracteristica(String categoria, String valor) {
         if (categoria == null || valor == null) {
             return false;
         }

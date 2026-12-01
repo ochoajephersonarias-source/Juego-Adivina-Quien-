@@ -23,7 +23,7 @@ public class Pregunta {
         if (personaje == null || categoria == null || valorEsperado == null) {
             return false;
         }
-        return personaje.coincideCarasteristica(categoria, valorEsperado);
+        return personaje.coincideCaracteristica(categoria, valorEsperado);
     }
 
     public String getCategoria() {
