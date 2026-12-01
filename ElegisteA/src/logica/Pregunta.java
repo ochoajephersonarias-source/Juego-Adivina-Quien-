@@ -1,5 +1,7 @@
+package logica;
 
-import modelo.Personaje;
+import java.util.Objects;
+import logica.modelo.Personaje;
 
 /**
  * Representa una pregunta del juego asociada a una categoría, un valor esperado
@@ -11,25 +13,12 @@ public class Pregunta {
     private String valorEsperado;
     private String textoPregunta;
 
-    /**
-     * Crea una nueva pregunta con sus datos principales.
-     *
-     * @param categoria     categoría o característica a evaluar
-     * @param valorEsperado valor esperado para considerar la respuesta afirmativa
-     * @param textoPregunta texto de la pregunta a mostrar
-     */
     public Pregunta(String categoria, String valorEsperado, String textoPregunta) {
         this.categoria = categoria;
         this.valorEsperado = valorEsperado;
         this.textoPregunta = textoPregunta;
     }
 
-    /**
-     * Evalúa si un personaje coincide con esta pregunta.
-     *
-     * @param personaje personaje a evaluar
-     * @return {@code true} si el personaje cumple con la pregunta, {@code false} en caso contrario
-     */
     public boolean evaluar(Personaje personaje) {
         if (personaje == null || categoria == null || valorEsperado == null) {
             return false;
@@ -47,5 +36,23 @@ public class Pregunta {
 
     public String getTextoPregunta() {
         return textoPregunta;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Pregunta other)) return false;
+        String catA = categoria != null ? categoria.trim().toLowerCase() : null;
+        String catB = other.categoria != null ? other.categoria.trim().toLowerCase() : null;
+        String valA = valorEsperado != null ? valorEsperado.trim().toLowerCase() : null;
+        String valB = other.valorEsperado != null ? other.valorEsperado.trim().toLowerCase() : null;
+        return Objects.equals(catA, catB) && Objects.equals(valA, valB);
+    }
+
+    @Override
+    public int hashCode() {
+        String cat = categoria != null ? categoria.trim().toLowerCase() : null;
+        String val = valorEsperado != null ? valorEsperado.trim().toLowerCase() : null;
+        return Objects.hash(cat, val);
     }
 }
