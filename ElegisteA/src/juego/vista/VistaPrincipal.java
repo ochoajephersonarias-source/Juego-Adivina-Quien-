@@ -24,6 +24,8 @@ public class VistaPrincipal extends JFrame {
     private JLabel lblEstado;
     private JButton btnEstadisticas;
     private JButton btnNuevaPartida;
+    private JButton btnVolverMenu;
+    private Runnable accionVolverMenu;
     private PanelTablero panelTablero;
     private JComboBox<String> comboPreguntas;
     private JButton btnPreguntar;
@@ -143,8 +145,14 @@ public class VistaPrincipal extends JFrame {
         btnNuevaPartida.setPreferredSize(new Dimension(130, 32));
         btnNuevaPartida.setFocusPainted(false);
 
+        btnVolverMenu = new JButton("Volver al menú");
+        btnVolverMenu.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnVolverMenu.setPreferredSize(new Dimension(145, 32));
+        btnVolverMenu.setFocusPainted(false);
+
         botonesTop.add(btnEstadisticas);
         botonesTop.add(btnNuevaPartida);
+        botonesTop.add(btnVolverMenu);
         barraSuperior.add(botonesTop, BorderLayout.EAST);
 
         panel.add(barraSuperior, BorderLayout.NORTH);
@@ -331,5 +339,35 @@ public class VistaPrincipal extends JFrame {
 
     public void agregarNuevaPartidaListener(ActionListener l) {
         btnNuevaPartida.addActionListener(l);
+    }
+
+    public void agregarVolverMenuListener(ActionListener l) {
+        btnVolverMenu.addActionListener(l);
+    }
+
+    public void setAccionVolverMenu(Runnable accionVolverMenu) {
+        this.accionVolverMenu = accionVolverMenu;
+    }
+
+    public void volverAlMenu() {
+        if (accionVolverMenu != null) {
+            accionVolverMenu.run();
+        } else {
+            mostrarVista(VISTA_INICIO);
+        }
+    }
+
+    public int mostrarOpcionesFinPartida(String mensaje) {
+        String[] opciones = {"Jugar otra partida", "Volver al menú", "Salir del juego"};
+        return JOptionPane.showOptionDialog(
+                this,
+                mensaje + "\n\n¿Qué deseas hacer?",
+                "Partida terminada",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.INFORMATION_MESSAGE,
+                null,
+                opciones,
+                opciones[0]
+        );
     }
 }

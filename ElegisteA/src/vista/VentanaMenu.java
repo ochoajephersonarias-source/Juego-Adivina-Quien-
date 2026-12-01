@@ -13,6 +13,7 @@ import logica.InteligenciaComputadora;
 import logica.JugadorHumano;
 import logica.Partida;
 import persistencia.PersonajeDAO;
+import estadisticas.MapeoUsuarioEstadisticasDAO;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ public class VentanaMenu extends JFrame {
     private JButton botonPerfil;
     private JButton botonIdioma;
     private JButton botonCerrar;
+    private JButton botonEstadisticas;
 
     public VentanaMenu(GestorUsuarios gestor) {
 
@@ -58,6 +60,7 @@ public class VentanaMenu extends JFrame {
         botonPerfil = new JButton();
         botonIdioma = new JButton();
         botonCerrar = new JButton();
+        botonEstadisticas = new JButton();
 
         botonJugar.addActionListener(e -> abrirJuego());
 
@@ -73,18 +76,22 @@ public class VentanaMenu extends JFrame {
             mostrarInformacion(
                     mensaje,
                     GestorIdioma.obtenerTexto("perfil.titulo")
+
             );
 
         });
 
         botonIdioma.addActionListener(e -> cambiarIdioma());
 
+        botonEstadisticas.addActionListener(e -> abrirEstadisticas());
+
         botonCerrar.addActionListener(e -> cerrarSesion());
 
-        JPanel botones = new JPanel(new GridLayout(4, 1, 10, 12));
+        JPanel botones = new JPanel(new GridLayout(5, 1, 10, 12));
 
         botones.add(botonJugar);
         botones.add(botonPerfil);
+        botones.add(botonEstadisticas);
         botones.add(botonIdioma);
         botones.add(botonCerrar);
 
@@ -128,6 +135,8 @@ public class VentanaMenu extends JFrame {
             }
 
             String nombre = SesionActual.obtenerNombreUsuario();
+            int idUsuarioEstadisticas = new MapeoUsuarioEstadisticasDAO().obtenerOCrear(
+                    SesionActual.obtenerIdUsuario(), nombre);
 
             if (nombre == null || nombre.isBlank()) {
                 JOptionPane.showMessageDialog(
@@ -146,12 +155,18 @@ public class VentanaMenu extends JFrame {
 
             VistaPrincipal vistaJuego = new VistaPrincipal();
             vistaJuego.setNombreJugadorIngresado(nombre);
+            vistaJuego.setAccionVolverMenu(() -> {
+                vistaJuego.dispose();
+                setVisible(true);
+                toFront();
+            });
 
             new ControladorJuego(
                     vistaJuego,
                     partida,
                     personajesVista,
-                    personajesLogica
+                    personajesLogica,
+                    idUsuarioEstadisticas
             );
 
             vistaJuego.setVisible(true);
@@ -197,6 +212,8 @@ public class VentanaMenu extends JFrame {
         botonPerfil.setText(
                 GestorIdioma.obtenerTexto("menu.perfil")
         );
+
+        botonEstadisticas.setText(GestorIdioma.obtenerTexto("menu.estadisticas"));
 
         botonIdioma.setText(
                 GestorIdioma.obtenerTexto("menu.idioma")
@@ -244,6 +261,18 @@ public class VentanaMenu extends JFrame {
             GestorIdioma.cambiarIdioma(idioma);
 
             actualizarTextos();
+        }
+    }
+
+    private void abrirEstadisticas() {
+        try {
+            int idUsuario = new MapeoUsuarioEstadisticasDAO().obtenerOCrear(
+                    SesionActual.obtenerIdUsuario(), SesionActual.obtenerNombreUsuario());
+            VentanaEstadisticas.mostrar(idUsuario, this);
+        } catch (SQLException | IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "No se pudieron abrir las estadísticas: " + ex.getMessage(),
+                    "Error de estadísticas", JOptionPane.ERROR_MESSAGE);
         }
     }
 

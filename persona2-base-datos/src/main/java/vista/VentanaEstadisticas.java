@@ -6,6 +6,7 @@ import servicio.ServicioEstadisticas;
 import org.jfree.chart.ChartPanel;
 
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -17,14 +18,16 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import java.awt.FlowLayout;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 
-/** Ventana de historial y estadísticas del usuario indicado por su ID numérico. */
+// Ventana de historial y estadísticas del usuario indicado por su ID numérico.
 public class VentanaEstadisticas extends JFrame {
     private final int idUsuario;
     private final ServicioEstadisticas servicio;
+    private final JFrame ventanaRegreso;
     private final JPanel resumen = new JPanel(new GridLayout(0, 2, 12, 8));
     private final JPanel graficas = new JPanel(new GridLayout(2, 2, 8, 8));
     private final DefaultTableModel modeloTabla = new DefaultTableModel(
@@ -37,15 +40,21 @@ public class VentanaEstadisticas extends JFrame {
     };
 
     public VentanaEstadisticas(int idUsuario) throws SQLException {
-        this(idUsuario, new ServicioEstadisticas());
+        this(idUsuario, new ServicioEstadisticas(), null);
     }
 
     public VentanaEstadisticas(int idUsuario, ServicioEstadisticas servicio) throws SQLException {
+        this(idUsuario, servicio, null);
+    }
+
+    public VentanaEstadisticas(int idUsuario, ServicioEstadisticas servicio,
+                               JFrame ventanaRegreso) throws SQLException {
         if (idUsuario <= 0) {
             throw new IllegalArgumentException("El ID de usuario debe ser positivo.");
         }
         this.idUsuario = idUsuario;
         this.servicio = servicio;
+        this.ventanaRegreso = ventanaRegreso;
 
         setTitle("Estadísticas e historial - Usuario " + idUsuario);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -63,10 +72,26 @@ public class VentanaEstadisticas extends JFrame {
         pestanas.addTab("Gráficas", new JScrollPane(graficas));
         add(pestanas, BorderLayout.CENTER);
 
+        JButton botonVolver = new JButton("Volver al menú");
+        botonVolver.addActionListener(e -> volverAlMenu());
+        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        acciones.add(botonVolver);
+        add(acciones, BorderLayout.SOUTH);
+
+        setLocationRelativeTo(ventanaRegreso);
+
         actualizarDatos();
     }
 
-    /** Vuelve a consultar SQLite; se puede llamar al regresar de una partida. */
+    private void volverAlMenu() {
+        dispose();
+        if (ventanaRegreso != null) {
+            ventanaRegreso.setVisible(true);
+            ventanaRegreso.toFront();
+        }
+    }
+
+    // Vuelve a consultar SQLite; se puede llamar al regresar de una partida.
     public void actualizarDatos() throws SQLException {
         List<modelo.PartidaHistorial> historial = servicio.obtenerHistorial(idUsuario);
         EstadisticasUsuario resumenPersistido = servicio.obtenerEstadisticasPersistidas(idUsuario);
@@ -124,8 +149,13 @@ public class VentanaEstadisticas extends JFrame {
     }
 
     public static void mostrar(int idUsuario) {
+        mostrar(idUsuario, null);
+    }
+
+    public static void mostrar(int idUsuario, JFrame ventanaRegreso) {
         try {
-            new VentanaEstadisticas(idUsuario).setVisible(true);
+            new VentanaEstadisticas(idUsuario, new ServicioEstadisticas(), ventanaRegreso)
+                    .setVisible(true);
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(null,
                     "No se pudieron cargar las estadísticas: " + ex.getMessage(),
@@ -133,7 +163,7 @@ public class VentanaEstadisticas extends JFrame {
         }
     }
 
-    /** Punto de entrada para abrir la ventana directamente desde IntelliJ. */
+    // Punto de entrada para abrir la ventana directamente desde IntelliJ.
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             String entrada = JOptionPane.showInputDialog(

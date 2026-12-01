@@ -6,6 +6,11 @@ import logica.InteligenciaComputadora;
 import logica.JugadorHumano;
 import logica.Partida;
 import logica.Pregunta;
+import persistencia.PartidaDAO;
+import persistencia.EstadisticasUsuario;
+import servicio.ServicioEstadisticas;
+
+import java.sql.SQLException;
 
 import javax.swing.*;
 import java.util.*;
@@ -19,17 +24,22 @@ public class ControladorJuego {
     private final Map<Integer, logica.modelo.Personaje> mapaLogicaPorId;
     private final Map<String, Pregunta> mapaPreguntas;
     private final Random random;
+    private final int idUsuarioEstadisticas;
+    private final PartidaDAO partidaDAO;
 
     private int idSeleccionado;
     private boolean esperandoSeleccionSecreta;
     private boolean partidaCerradaPorFallo;
     private int partidasGanadas;
     private int partidasPerdidas;
+    private int idPartidaPersistida;
+    private boolean resultadoPersistido;
 
     public ControladorJuego(VistaPrincipal vista,
                             Partida partida,
                             List<modelo.Personaje> personajesVista,
-                            List<logica.modelo.Personaje> personajesLogica) {
+                            List<logica.modelo.Personaje> personajesLogica,
+                            int idUsuarioEstadisticas) {
         this.vista = vista;
         this.partida = partida;
         this.personajesVista = personajesVista;
@@ -37,18 +47,23 @@ public class ControladorJuego {
         this.mapaLogicaPorId = new HashMap<>();
         this.mapaPreguntas = new LinkedHashMap<>();
         this.random = new Random();
+        this.idUsuarioEstadisticas = idUsuarioEstadisticas;
+        this.partidaDAO = new PartidaDAO();
 
         this.idSeleccionado = -1;
         this.esperandoSeleccionSecreta = true;
         this.partidaCerradaPorFallo = false;
         this.partidasGanadas = 0;
         this.partidasPerdidas = 0;
+        this.idPartidaPersistida = -1;
+        this.resultadoPersistido = false;
 
         for (logica.modelo.Personaje p : personajesLogica) {
             mapaLogicaPorId.put(p.getIdPersonaje(), p);
         }
 
         inicializarCatalogoPreguntas();
+        cargarTotalesPersistidos();
         inicializarVista();
         registrarListeners();
     }
@@ -116,6 +131,7 @@ public class ControladorJuego {
 
         vista.agregarAbrirEstadisticasListener(e -> vista.mostrarVista(VistaPrincipal.VISTA_ESTADISTICAS));
         vista.agregarVolverEstadisticasListener(e -> vista.mostrarVista(VistaPrincipal.VISTA_JUEGO));
+        vista.agregarVolverMenuListener(e -> volverAlMenu());
 
         vista.agregarTarjetasListener(e -> {
             int id = Integer.parseInt(e.getActionCommand().replace("PERSONAJE_", ""));
@@ -165,12 +181,18 @@ public class ControladorJuego {
         vista.agregarHacerPreguntaListener(e -> procesarPreguntaJugador());
 
         vista.agregarNuevaPartidaListener(e -> {
+            if (!esperandoSeleccionSecreta && !isJuegoTerminado()
+                    && !vista.confirmarAccion("Nueva Partida", "¿Quieres abandonar la partida actual e iniciar otra?")) {
+                return;
+            }
             prepararNuevaPartida();
             vista.mostrarMensaje("Nueva Partida", "Tablero reiniciado. Elige tu personaje secreto.", JOptionPane.INFORMATION_MESSAGE);
         });
     }
 
     private void prepararNuevaPartida() {
+        idPartidaPersistida = -1;
+        resultadoPersistido = false;
         vista.getPanelTablero().reiniciarVisualizacion();
         vista.setModoArriesgarActivo(false);
         vista.setConfirmarIdentidadHabilitado(false);
@@ -200,6 +222,7 @@ public class ControladorJuego {
 
         logica.modelo.Personaje elegido = mapaLogicaPorId.get(tarjeta.getIdPersonaje());
         partida.getJugadorHumano().seleccionarPersonaje(elegido);
+        registrarInicioPersistido(elegido, partida.getComputadora().getPersonajeSecreto());
         esperandoSeleccionSecreta = false;
 
         vista.setTextoRespuesta("Tu personaje secreto es: " + tarjeta.getNombrePersonaje());
@@ -256,13 +279,11 @@ public class ControladorJuego {
             boolean acierto = partida.declararIdentidad(ia, sospechoso);
             if (acierto) {
                 partidasPerdidas++;
+                finalizarPartidaPersistida("DERROTA");
                 vista.getPanelEstadisticas().actualizarDatosGrafico(partidasGanadas, partidasPerdidas);
                 vista.setTextoEstado("Partida finalizada | Ganador: Computadora");
-                vista.mostrarMensaje(
-                        "¡Derrota!",
-                        "La computadora adivinó tu personaje secreto: " + sospechoso.getNombre() + ".",
-                        JOptionPane.INFORMATION_MESSAGE
-                );
+                manejarOpcionesFinPartida("¡Derrota! La computadora adivinó tu personaje secreto: "
+                        + sospechoso.getNombre() + ".");
                 return;
             }
         }
@@ -310,24 +331,91 @@ public class ControladorJuego {
 
         if (acierto) {
             partidasGanadas++;
+            finalizarPartidaPersistida("VICTORIA");
             vista.getPanelEstadisticas().actualizarDatosGrafico(partidasGanadas, partidasPerdidas);
             vista.setTextoEstado("Partida finalizada | ¡Ganaste!");
-            vista.mostrarMensaje(
-                    "¡Victoria!",
-                    "¡Correcto! El personaje secreto de la computadora era " + tarjeta.getNombrePersonaje() + ".",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+            manejarOpcionesFinPartida("¡Victoria! El personaje secreto de la computadora era "
+                    + tarjeta.getNombrePersonaje() + ".");
         } else {
             partidaCerradaPorFallo = true;
             partidasPerdidas++;
+            finalizarPartidaPersistida("DERROTA");
             vista.getPanelEstadisticas().actualizarDatosGrafico(partidasGanadas, partidasPerdidas);
             vista.setTextoEstado("Partida finalizada | Derrota");
             String nombreReal = (secretoRealIA != null) ? secretoRealIA.getNombre() : "desconocido";
-            vista.mostrarMensaje(
-                    "¡Derrota!",
-                    "Fallaste al declarar a " + tarjeta.getNombrePersonaje() + ". El personaje secreto de la computadora era " + nombreReal + ".",
-                    JOptionPane.WARNING_MESSAGE
-            );
+            manejarOpcionesFinPartida("¡Derrota! Fallaste al declarar a " + tarjeta.getNombrePersonaje()
+                    + ". El personaje secreto de la computadora era " + nombreReal + ".");
+        }
+    }
+
+    private void manejarOpcionesFinPartida(String mensaje) {
+        int opcion = vista.mostrarOpcionesFinPartida(mensaje);
+        if (opcion == 0) {
+            prepararNuevaPartida();
+            vista.mostrarMensaje("Nueva Partida", "Elige tu personaje secreto para comenzar.",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } else if (opcion == 1) {
+            vista.volverAlMenu();
+        } else if (opcion == 2) {
+            vista.dispose();
+            System.exit(0);
+        }
+    }
+
+    private void volverAlMenu() {
+        if (!esperandoSeleccionSecreta && !isJuegoTerminado()
+                && !vista.confirmarAccion("Volver al menú", "La partida actual quedará sin finalizar. ¿Deseas salir?")) {
+            return;
+        }
+        vista.volverAlMenu();
+    }
+
+    private void registrarInicioPersistido(logica.modelo.Personaje personajeJugador,
+                                           logica.modelo.Personaje personajeComputadora) {
+        if (personajeJugador == null || personajeComputadora == null) return;
+        try {
+            idPartidaPersistida = partidaDAO.registrarInicio(
+                    idUsuarioEstadisticas,
+                    partida.getJugadorHumano().getNombre(),
+                    personajeJugador.getIdPersonaje(),
+                    personajeComputadora.getIdPersonaje());
+        } catch (SQLException | IllegalArgumentException ex) {
+            idPartidaPersistida = -1;
+            vista.mostrarMensaje("Historial no disponible",
+                    "La partida seguirá, pero no se pudo guardar su inicio: " + ex.getMessage(),
+                    JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void finalizarPartidaPersistida(String resultado) {
+        if (idPartidaPersistida <= 0 || resultadoPersistido) return;
+        try {
+            boolean finalizada = partidaDAO.finalizar(idPartidaPersistida,
+                    idUsuarioEstadisticas, partida.getNumeroTurno(), resultado);
+            if (finalizada) {
+                resultadoPersistido = true;
+                cargarTotalesPersistidos();
+            } else {
+                vista.mostrarMensaje("Historial no actualizado",
+                        "La partida terminó, pero no se pudo actualizar su resultado en el historial.",
+                        JOptionPane.WARNING_MESSAGE);
+            }
+        } catch (SQLException | IllegalArgumentException ex) {
+            vista.mostrarMensaje("Historial no actualizado",
+                    "La partida terminó, pero no se pudo guardar el resultado: " + ex.getMessage(),
+                    JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void cargarTotalesPersistidos() {
+        try {
+            EstadisticasUsuario totales = new ServicioEstadisticas(partidaDAO)
+                    .obtenerEstadisticasPersistidas(idUsuarioEstadisticas);
+            partidasGanadas = totales.victorias();
+            partidasPerdidas = totales.derrotas();
+            vista.getPanelEstadisticas().actualizarDatosGrafico(partidasGanadas, partidasPerdidas);
+        } catch (SQLException ex) {
+            // El juego puede continuar aunque las estadísticas no estén disponibles.
         }
     }
 
