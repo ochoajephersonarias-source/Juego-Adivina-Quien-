@@ -1,9 +1,10 @@
 package modelo;
 
 import java.util.Locale;
+import java.util.Objects;
 
 /** DTO del módulo; conserva el constructor existente y añade el rasgo género. */
-public class Personaje {
+public class Personaje implements Adivinable {
     private final int idPersonaje;
     private final String nombre;
     private final String colorOjos;
@@ -55,4 +56,45 @@ public class Personaje {
     public String getRutaImagen() { return rutaImagen; }
     public String getColorPiel() { return colorPiel; }
     public String getGenero() { return genero; }
+
+    @Override
+    public boolean esCandidatoValido(Personaje candidato) {
+        return candidato != null && idPersonaje == candidato.idPersonaje;
+    }
+
+    public boolean coincideCaracteristica(String categoria, String valor) {
+        if (categoria == null || valor == null) {
+            return false;
+        }
+        String cat = categoria.trim().toLowerCase(Locale.ROOT);
+        String val = valor.trim().toLowerCase(Locale.ROOT);
+
+        return switch (cat) {
+            case "nombre" -> nombre != null && nombre.equalsIgnoreCase(val);
+            case "colorojos", "color_ojos", "ojos" -> colorOjos != null && colorOjos.equalsIgnoreCase(val);
+            case "tipocabello", "tipo_cabello" -> tipoCabello != null && tipoCabello.equalsIgnoreCase(val);
+            case "colorcabello", "color_cabello", "cabello" -> colorCabello != null && colorCabello.equalsIgnoreCase(val);
+            case "accesorios", "accesorio" -> accesorios != null && accesorios.equalsIgnoreCase(val);
+            case "colorpiel", "color_piel", "piel" -> colorPiel != null && colorPiel.equalsIgnoreCase(val);
+            case "usalentes", "usa_lentes", "lentes" -> Boolean.toString(usaLentes).equalsIgnoreCase(val);
+            case "tienesonrisa", "tiene_sonrisa", "sonrisa" -> Boolean.toString(tieneSonrisa).equalsIgnoreCase(val);
+            case "tienebarba", "tiene_barba", "barba" -> Boolean.toString(tieneBarba).equalsIgnoreCase(val);
+            default -> false;
+        };
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Personaje other)) return false;
+        if (idPersonaje != 0 && other.idPersonaje != 0) {
+            return idPersonaje == other.idPersonaje;
+        }
+        return Objects.equals(nombre, other.nombre);
+    }
+
+    @Override
+    public int hashCode() {
+        return idPersonaje != 0 ? Integer.hashCode(idPersonaje) : Objects.hashCode(nombre);
+    }
 }
