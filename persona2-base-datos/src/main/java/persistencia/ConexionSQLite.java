@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Abre la base SQLite y la inicializa con el esquema y los datos base la primera vez. */
 public final class ConexionSQLite {
     private static final String DEFAULT_PATH = "data/adivina-quien.db";
-    private static final int VERSION_ESQUEMA = 3;
+    private static final int VERSION_ESQUEMA = 4;
     private static final Set<Path> basesInicializadas = ConcurrentHashMap.newKeySet();
 
     private ConexionSQLite() { }
@@ -87,6 +87,11 @@ public final class ConexionSQLite {
             }
             ejecutarRecurso(conexion, "/db/migration-v3.sql");
             fijarVersion(conexion, 3);
+        }
+
+        if (version < 4) {
+            ejecutarRecurso(conexion, "/db/migration-v4.sql");
+            fijarVersion(conexion, 4);
         }
     }
 
