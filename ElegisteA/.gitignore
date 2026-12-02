@@ -1,4 +1,5 @@
 /data/usuarios.txt
+/data/*.db
 /.idea/
 /out/
 /src/.idea/
